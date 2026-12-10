@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Estimathon – kivetítő</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="config.js"></script>
+  <script type="module" src="js/pages/board.js"></script>
+</head>
+<body class="board">
+  <header class="board-head">
+    <h1 class="brand" id="title">Estim<span>athon</span></h1>
+    <div class="board-clock clock" id="clock" data-testid="clock">--:--</div>
+  </header>
+  <p class="error wrap" id="error" role="alert"></p>
+  <main id="view" data-testid="board-view"></main>
+</body>
+</html>

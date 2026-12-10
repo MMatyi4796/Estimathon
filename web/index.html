@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Estimathon – csatlakozás</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="config.js"></script>
+  <script type="module" src="js/pages/join.js"></script>
+</head>
+<body>
+  <main class="wrap">
+    <h1 class="brand">Estim<span>athon</span></h1>
+    <section class="panel" id="rejoin" hidden>
+      <p id="rejoin-text"></p>
+      <a class="btn primary block" id="rejoin-link" data-i18n="join.continue"></a>
+    </section>
+    <form class="panel" id="join-form" novalidate>
+      <h2 data-i18n="join.title"></h2>
+      <label for="code" data-i18n="join.codeLabel"></label>
+      <input id="code" name="code" class="code" autocomplete="off" autocapitalize="characters" maxlength="8" required>
+      <label for="name" data-i18n="join.nameLabel"></label>
+      <input id="name" name="name" maxlength="30" autocomplete="off" required>
+      <p class="error" id="join-error" role="alert"></p>
+      <button class="btn primary block" type="submit" id="join-btn" data-i18n="join.submit"></button>
+      <p class="muted small" data-i18n="join.hint"></p>
+    </form>
+  </main>
+</body>
+</html>

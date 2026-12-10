@@ -1,0 +1,23 @@
+{
+  "set_id": "demo-01",
+  "language": "hu",
+  "created": "2026-12-10",
+  "status": "demo",
+  "note": "Bemutató/teszt kérdéssor, definíció szerint pontos értékekkel. Éles játékra a valódi kérdéssorokat használd (azok NEM kerülnek a publikus repóba).",
+  "rules": { "time_limit_minutes": 30, "slips": 18 },
+  "questions": [
+    { "id": 1, "topic": "Idő", "text": "Hány perc van egy (7 napos) héten?", "unit": "perc", "answer": 10080 },
+    { "id": 2, "topic": "Informatika", "text": "Hány különböző értéket vehet fel egy 64 bites előjel nélküli egész szám?", "unit": "db", "answer": 18446744073709551616 },
+    { "id": 3, "topic": "Geometria", "text": "Hány éle van egy kockának?", "unit": "db", "answer": 12 },
+    { "id": 4, "topic": "Zene", "text": "Hány billentyűje van egy szabványos modern zongorának?", "unit": "db", "answer": 88 },
+    { "id": 5, "topic": "Idő", "text": "Hány másodperc van egy napban?", "unit": "s", "answer": 86400 },
+    { "id": 6, "topic": "Játék", "text": "Hány mezőből áll egy sakktábla?", "unit": "db", "answer": 64 },
+    { "id": 7, "topic": "Mértékegység", "text": "Hány méter egy nemzetközi mérföld?", "unit": "m", "answer": 1609.344 },
+    { "id": 8, "topic": "Játék", "text": "Hány lapból áll egy francia kártyapakli jokerek nélkül?", "unit": "db", "answer": 52 },
+    { "id": 9, "topic": "Naptár", "text": "Hány napos egy szökőév?", "unit": "nap", "answer": 366 },
+    { "id": 10, "topic": "Kémia", "text": "Mennyi az Avogadro-állandó értéke (1/mol)?", "unit": "1/mol", "answer": 6.02214076e23 },
+    { "id": 11, "topic": "Fizika", "text": "Mekkora a fény sebessége vákuumban, méter per másodpercben?", "unit": "m/s", "answer": 299792458 },
+    { "id": 12, "topic": "Sport", "text": "Hány perc egy labdarúgó-mérkőzés rendes játékideje?", "unit": "perc", "answer": 90 },
+    { "id": 13, "topic": "Mértékegység", "text": "Hány centiméter egy hüvelyk (inch)?", "unit": "cm", "answer": 2.54 }
+  ]
+}

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Estimathon – csapatlap</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="config.js"></script>
+  <script type="module" src="js/pages/team.js"></script>
+</head>
+<body>
+  <header class="statbar">
+    <div class="wrap">
+      <div class="row between small muted">
+        <strong id="team-name" data-testid="team-name"></strong>
+        <span id="game-code"></span>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="v clock" id="clock" data-testid="clock">--:--</div><div class="k" data-i18n="common.timeLeft"></div></div>
+        <div class="stat"><div class="v" id="score" data-testid="score">–</div><div class="k" data-i18n="common.score"></div></div>
+        <div class="stat"><div class="v" id="slips" data-testid="slips">–</div><div class="k" data-i18n="common.slips"></div></div>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="panel hidden" id="lost">
+      <p data-i18n="team.lost"></p>
+      <a class="btn primary" id="lost-link" data-i18n="team.toJoin"></a>
+    </section>
+    <section class="panel" id="status-panel" data-testid="status-panel"><p class="muted" data-i18n="common.loading"></p></section>
+    <section id="questions"></section>
+    <section class="panel hidden" id="board-panel">
+      <h2 data-i18n="team.leaderboard"></h2>
+      <table><thead><tr><th class="num" data-i18n="common.rank"></th><th data-i18n="common.team"></th><th class="num" data-i18n="common.correct"></th><th class="num" data-i18n="common.score"></th></tr></thead><tbody id="board"></tbody></table>
+      <p class="muted small" data-i18n="team.scoreHelp"></p>
+    </section>
+    <section class="panel hidden" id="share-panel">
+      <h2 data-i18n="team.shareTitle"></h2>
+      <p class="muted small" data-i18n="team.shareHint"></p>
+      <div class="row"><button class="btn small" id="share-toggle" type="button">QR / link</button></div>
+      <div id="share-body" class="hidden" style="margin-top:10px"></div>
+    </section>
+  </main>
+</body>
+</html>

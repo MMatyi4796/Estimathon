@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Estimathon – szervező</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="config.js"></script>
+  <script type="module" src="js/pages/admin.js"></script>
+</head>
+<body>
+  <main class="wrap">
+    <div class="row between">
+      <h1 class="brand">Estim<span>athon</span> <span class="muted small" data-i18n="admin.title"></span></h1>
+      <button class="btn small secondary hidden" id="logout" type="button" data-i18n="admin.logout"></button>
+    </div>
+
+    <form class="panel hidden" id="login" novalidate>
+      <label for="key" data-i18n="admin.keyLabel"></label>
+      <input id="key" type="password" autocomplete="current-password" required>
+      <p class="error" id="login-error" role="alert"></p>
+      <button class="btn primary" type="submit" data-i18n="admin.login"></button>
+    </form>
+
+    <div id="home" class="hidden">
+      <form class="panel" id="create" novalidate>
+        <h2 data-i18n="admin.newGame"></h2>
+        <label for="set-file" data-i18n="admin.setFile"></label>
+        <input id="set-file" type="file" accept=".json,application/json">
+        <label for="set-text" data-i18n="admin.setPaste"></label>
+        <textarea id="set-text" spellcheck="false"></textarea>
+        <p class="muted small" id="set-summary" data-testid="set-summary"></p>
+        <div class="row">
+          <div class="grow"><label for="title" data-i18n="admin.gameTitle"></label><input id="title" maxlength="80"></div>
+          <div style="width:140px"><label for="minutes" data-i18n="admin.minutes"></label><input id="minutes" type="number" min="1" max="240" value="30"></div>
+        </div>
+        <p class="error" id="create-error" role="alert"></p>
+        <button class="btn primary" type="submit" id="create-btn" data-i18n="admin.create"></button>
+      </form>
+      <section class="panel">
+        <h2 data-i18n="admin.games"></h2>
+        <ul class="games" id="games" data-testid="games"></ul>
+      </section>
+    </div>
+
+    <div id="game" class="hidden">
+      <p><a href="#" id="back" data-i18n="admin.back"></a></p>
+      <section class="panel">
+        <div class="row between">
+          <h2 id="g-title" style="margin:0"></h2>
+          <span class="badge" id="g-status" data-testid="admin-status"></span>
+        </div>
+        <p class="big-code" style="font-size:2rem" id="g-code" data-testid="admin-code"></p>
+        <p class="muted" id="g-clock"></p>
+        <div class="row">
+          <button class="btn primary hidden" id="start" type="button" data-testid="start" data-i18n="admin.start"></button>
+          <button class="btn danger hidden" id="finish" type="button" data-testid="finish" data-i18n="admin.finish"></button>
+        </div>
+        <p class="error" id="game-error" role="alert"></p>
+      </section>
+      <section class="panel">
+        <h3 data-i18n="admin.links"></h3>
+        <div id="links"></div>
+      </section>
+      <section class="panel">
+        <h3 id="teams-title"></h3>
+        <table><tbody id="teams" data-testid="admin-teams"></tbody></table>
+      </section>
+      <section class="panel">
+        <button class="btn danger small" id="delete" type="button" data-i18n="admin.delete"></button>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

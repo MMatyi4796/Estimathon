@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Estimathon – kérdéslap</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="config.js"></script>
+  <script type="module" src="js/pages/questions.js"></script>
+</head>
+<body class="qsheet">
+  <header class="statbar">
+    <div class="wrap row between">
+      <strong class="brand" id="title">Estim<span>athon</span></strong>
+      <span class="board-clock clock" style="font-size:1.6rem" id="clock" data-testid="clock">--:--</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <p class="error" id="error" role="alert"></p>
+    <section id="list" data-testid="question-list"><p class="muted" data-i18n="common.loading"></p></section>
+  </main>
+</body>
+</html>
