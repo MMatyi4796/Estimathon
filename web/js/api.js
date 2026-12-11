@@ -51,6 +51,7 @@ export async function rpc(fn, args = {}) {
 
 export const api = {
   getGame: (code) => rpc('get_game', { p_code: code }),
+  getResults: (code) => rpc('get_results', { p_code: code }),
   joinGame: (code, name) => rpc('join_game', { p_code: code, p_name: name }),
   getTeam: (code, token) => rpc('get_team', { p_code: code, p_token: token }),
   submit: (code, token, idx, lo, hi) => rpc('submit_answer', { p_code: code, p_token: token, p_idx: idx, p_lo: lo, p_hi: hi }),

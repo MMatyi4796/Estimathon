@@ -134,7 +134,7 @@ test('teljes játék: 10 csapat, élő ranglista, felfedés', async ({ browser }
 
   // helyes tipp, hányados, pontszám
   await guess(t1, 3, '6', '18');
-  await expect(t1.getByTestId('result-3')).toContainText('Helyes! A hányados (max/min lefelé kerekítve): 3');
+  await expect(t1.getByTestId('result-3')).toContainText('Helyes! A hányados (max/min, 4 tizedesjegyre lefelé vágva): 3');
   await expect(t1.getByTestId('slips')).toHaveText('17/18');
   await expect(t1.getByTestId('score')).toHaveText(`53${NNBSP}248`); // (10+3)·2^12
   await expect(t1.getByTestId('q-3')).toHaveClass(/correct/);
@@ -149,7 +149,7 @@ test('teljes játék: 10 csapat, élő ranglista, felfedés', async ({ browser }
   await t1.getByTestId('guess-2').click();
   await t1.getByTestId('lo-2').fill('1,8·10^19');
   await t1.getByTestId('hi-2').fill('2e19');
-  await expect(t1.getByTestId('preview-2')).toHaveText('[1,8·10¹⁹ ; 2·10¹⁹]  ·  max/min = 1');
+  await expect(t1.getByTestId('preview-2')).toHaveText('[1,8·10¹⁹ ; 2·10¹⁹]  ·  max/min = 1,1111');
   await t1.getByTestId('send-2').click();
   await t1.getByTestId('confirm-ok').click();
   await expect(t1.getByTestId('result-2')).toContainText('Helyes');
@@ -161,7 +161,7 @@ test('teljes játék: 10 csapat, élő ranglista, felfedés', async ({ browser }
   await t1.getByTestId('confirm-ok').click();
   await expect(t1.getByTestId('result-1')).toContainText('Helyes');
   await expect(t1.getByTestId('slips')).toHaveText('15/18');
-  await expect(t1.getByTestId('score')).toHaveText(`15${NNBSP}360`); // (10+3+1+1)·2^10
+  await expect(t1.getByTestId('score')).toHaveText(`15${NNBSP}581,4912`); // (10+3+1,1111+1,1052)·2^10
 
   // érvénytelen tipp: nem fogy lap
   await t1.getByTestId('guess-4').click();
@@ -182,7 +182,7 @@ test('teljes játék: 10 csapat, élő ranglista, felfedés', async ({ browser }
   await expect(t1.getByTestId('result-3')).toContainText('Nem jó');
   await expect(t1.getByTestId('q-3')).toHaveClass(/wrong/);
   await expect(t1.getByTestId('q-3')).toContainText('2. próbálkozás');
-  await expect(t1.getByTestId('score')).toHaveText(`24${NNBSP}576`); // (10+1+1)·2^11
+  await expect(t1.getByTestId('score')).toHaveText(`25${NNBSP}018,9824`); // (10+1,1111+1,1052)·2^11
 
   // csapattárs ugyanazt a lapot látja a megosztott linkkel
   await t1.click('#share-toggle');
@@ -202,7 +202,7 @@ test('teljes játék: 10 csapat, élő ranglista, felfedés', async ({ browser }
   const rows = board.getByTestId('leaderboard').locator('tbody tr');
   await expect(rows).toHaveCount(10);
   await expect(rows.first()).toContainText('Csapat 1');
-  await expect(rows.first()).toContainText(`13${NNBSP}312`); // (10+1+1+1)·2^10
+  await expect(rows.first()).toContainText(`13${NNBSP}704,0896`); // (10+1,1111+1,1052+1,1666)·2^10
   const boardHtml = await board.content();
   expect(boardHtml).not.toContain('100'.concat(' ; 200'));
   expect(leaked).toEqual([]);
@@ -211,7 +211,7 @@ test('teljes játék: 10 csapat, élő ranglista, felfedés', async ({ browser }
   await admin.getByTestId('finish').click();
   await admin.getByTestId('confirm-ok').click();
   await expect(admin.getByTestId('admin-status')).toHaveText('Vége');
-  await expect(t1.getByTestId('finished')).toContainText(`13${NNBSP}312`, { timeout: 10000 });
+  await expect(t1.getByTestId('finished')).toContainText(`13${NNBSP}704,0896`, { timeout: 10000 });
   await expect(t1.getByTestId('guess-5')).toBeHidden();
   await expect(t1.getByTestId('q-1')).toContainText(`Megoldás: 10${NNBSP}080 perc`);
   await expect(sheet.getByTestId('sheet-q-2')).toContainText('Megoldás: 1,8446744073709551616·10¹⁹', { timeout: 15000 });
@@ -225,6 +225,29 @@ test('teljes játék: 10 csapat, élő ranglista, felfedés', async ({ browser }
   await expect(board.getByTestId('reveal-answer')).toHaveText('1,8446744073709551616·10¹⁹ db');
   for (let i = 2; i <= 13; i++) await board.getByTestId('reveal-next').click(); // 11 kérdés + vissza a végeredményhez
   await expect(board.getByTestId('final-title')).toBeVisible();
+
+  // eredménytábla a kivetítőn: 10 sor, Csapat 1: 3 helyes, 1 hibás, a többi nincs tipp
+  await board.getByTestId('results-open').click();
+  const table = board.getByTestId('results-table');
+  await expect(table).toBeVisible();
+  await expect(table.getByTestId('results-row')).toHaveCount(10);
+  await expect(table.locator('thead th')).toHaveCount(15); // csapat + 13 kérdés + pontszám
+  const row1 = table.getByTestId('results-row').filter({ has: board.locator('th', { hasText: /^Csapat 1$/ }) });
+  await expect(row1.locator('td.cell-ok')).toHaveCount(3);
+  await expect(row1.locator('td.cell-bad')).toHaveCount(1);
+  await expect(row1.locator('td.cell-bad')).toContainText('✗');
+  await expect(row1.locator('td.cell-bad')).toContainText('13');
+  await expect(row1.locator('td.cell-none')).toHaveCount(9);
+  await expect(row1.locator('td.cell-ok').first()).toHaveAttribute('title', /max\/min = 1,1052/);
+  await expect(row1.locator('td.score-col')).toHaveText(`13${NNBSP}704,0896`);
+  await expect(table.locator('td.cell-ok')).toHaveCount(3);
+  await expect(table.locator('td.cell-bad')).toHaveCount(2); // Csapat 1 q3, Csapat 2 q1
+  await board.getByTestId('results-back').click();
+  await expect(board.getByTestId('final-title')).toBeVisible();
+
+  // szervezői oldal: ugyanaz a tábla a játék végén
+  await expect(admin.getByTestId('admin-results').getByTestId('results-row')).toHaveCount(10);
+  await expect(admin.getByTestId('admin-results').locator('td.cell-ok')).toHaveCount(3);
 
   for (const c of [adminCtx, boardCtx, sheetCtx, extraCtx, mateCtx, ...teams.map((x) => x.ctx)]) await c.close();
 });

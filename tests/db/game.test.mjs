@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startPostgres, rpc, ADMIN_KEY } from '../support/pg.mjs';
-import { teamScore, floorRatio } from '../../web/js/scoring.js';
+import { teamScore, ratio4 } from '../../web/js/scoring.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SET_TEXT = readFileSync(path.resolve(here, '../fixtures/demo-set.json'), 'utf8');
@@ -64,7 +64,7 @@ describe('jogosultságok', () => {
       rows.map((r) => r.fn.replace(/\(.*/, '')),
       [
         'admin_bank_stats', 'admin_check', 'admin_create_game', 'admin_create_random_game', 'admin_delete_game', 'admin_finish_game', 'admin_list_games',
-        'admin_remove_team', 'admin_start_game', 'get_game', 'get_team', 'join_game', 'submit_answer',
+        'admin_remove_team', 'admin_start_game', 'get_game', 'get_results', 'get_team', 'join_game', 'submit_answer',
       ],
     );
   });
@@ -191,18 +191,18 @@ describe('játékmenet', () => {
 
     let r = await sub(1, '10000', '11000');
     assert.equal(r.correct, true);
-    assert.equal(r.ratio, '1');
-    assert.equal(r.team.score, String(11 * 2 ** 12));
+    assert.equal(r.ratio, '1.1');
+    assert.equal(r.team.score, '45465.6'); // (10 + 1,1) · 2^12
     assert.equal(r.team.slips_left, 17);
 
     r = await sub(3, '4', '10');
     assert.equal(r.correct, false);
-    assert.equal(r.ratio, '2');
-    assert.equal(r.team.score, String(11 * 2 ** 12));
+    assert.equal(r.ratio, '2.5');
+    assert.equal(r.team.score, '45465.6'); // a hibás tipp nem számít
 
     r = await sub(3, '6', '18');
     assert.equal(r.correct, true);
-    assert.equal(r.team.score, String((10 + 1 + 3) * 2 ** 11));
+    assert.equal(r.team.score, '28876.8'); // (10 + 1,1 + 3) · 2^11
     assert.equal(r.team.used, 3);
     const item3 = r.team.items.find((i) => i.idx === 3);
     assert.deepEqual([item3.lo, item3.hi, item3.correct, item3.attempts], ['6', '18', true, 2]);
@@ -216,15 +216,36 @@ describe('játékmenet', () => {
     assert.equal(r.correct, true);
     assert.equal(r.lo, '602214076000000000000000');
 
-    // floor(max/min) pontosan, lebegőpontos kerekítés nélkül
+    // max/min 4 tizedesjegyre lefelé vágva, pontosan, lebegőpontos kerekítés nélkül
     r = await sub(4, '1.0000000000000000000000001', '3');
-    assert.equal(r.ratio, '2');
+    assert.equal(r.ratio, '2.9999');
     r = await sub(5, '0.1', '0.3');
     assert.equal(r.ratio, '3');
 
     const team = await call('get_team', { p_code: code, p_token: a.token });
     assert.equal(team.used, 8);
     assert.equal(team.correct, 3);
+  });
+
+  test('hányados 4 tizedesjegyre lefelé vágva, a pontszám tizedes', async () => {
+    const code = await newGame();
+    const a = await call('join_game', { p_code: code, p_name: 'A' });
+    await call('admin_start_game', { p_key: ADMIN_KEY, p_code: code });
+    const sub = (idx, lo, hi) => call('submit_answer', { p_code: code, p_token: a.token, p_idx: idx, p_lo: lo, p_hi: hi });
+    // q3 válasza 12: [1.0000000000000000000001 ; 3] nem tartalmazza, de a hányados akkor is 2,9999
+    let r = await sub(3, '1.0000000000000000000001', '3');
+    assert.equal(r.ratio, '2.9999');
+    assert.equal(r.correct, false);
+    // q1 válasza 10080: [1500 ; 4300] hibás, de a hányados 2,8666; helyes példa: [3500 ; 10100]
+    r = await sub(1, '1500', '4300');
+    assert.equal(r.ratio, '2.8666');
+    r = await sub(1, '3500', '10100'); // 2,8857142… → 2,8857
+    assert.equal(r.correct, true);
+    assert.equal(r.ratio, '2.8857');
+    assert.equal(r.team.score, teamScore([{ idx: 1, lo: '3500', hi: '10100' }], { 1: '10080' }, 13).score);
+    assert.equal(r.team.score, '52779.8272'); // (10 + 2,8857) · 2^12
+    r = await sub(1, '100', '100000');
+    assert.equal(r.ratio, '1000');
   });
 
   test('érvénytelen beadások nem fogyasztanak lapot', async () => {
@@ -309,12 +330,12 @@ describe('játékmenet', () => {
     assert.equal(g.questions[1].answer, '18446744073709551616');
     assert.equal(g.questions[2].correct_teams, 2);
     assert.equal(g.questions[0].correct_teams, 0);
-    // B: (10+1)·2^12, A: (10+2)·2^12 → B nyer
+    // B: (10+1)·2^12, A: (10+2,0909)·2^12 → B nyer
     assert.deepEqual(
       g.teams.map((t) => [t.rank, t.name, t.score]),
       [
         [1, 'B', String(11 * 4096)],
-        [2, 'A', String(12 * 4096)],
+        [2, 'A', '49524.3264'],
       ],
     );
     const lst = await call('admin_list_games', { p_key: ADMIN_KEY });
@@ -348,6 +369,58 @@ describe('játékmenet', () => {
   });
 });
 
+describe('eredménytábla (get_results)', () => {
+  test('lobbyban és futás közben E_NOT_FINISHED', async () => {
+    const code = await newGame();
+    await call('join_game', { p_code: code, p_name: 'A' });
+    await fails(call('get_results', { p_code: code }), 'E_NOT_FINISHED');
+    await call('admin_start_game', { p_key: ADMIN_KEY, p_code: code });
+    await fails(call('get_results', { p_code: code }), 'E_NOT_FINISHED');
+    await fails(call('get_results', { p_code: 'NINCS' }), 'E_GAME_NOT_FOUND');
+  });
+
+  test('a játék végén: utolsó tipp kérdésenként, helyesség, próbálkozások, ranglista-sorrend', async () => {
+    const code = await newGame();
+    const a = await call('join_game', { p_code: code, p_name: 'A' });
+    const b = await call('join_game', { p_code: code, p_name: 'B' });
+    await call('admin_start_game', { p_key: ADMIN_KEY, p_code: code });
+    const sub = (t, idx, lo, hi) => call('submit_answer', { p_code: code, p_token: t.token, p_idx: idx, p_lo: lo, p_hi: hi });
+    await sub(a, 3, '1', '5'); // hibás, majd felülírva
+    await sub(a, 3, '11', '23'); // q3 = 12: helyes, 23/11 = 2,0909
+    await sub(a, 1, '1500', '4300'); // q1 = 10080: hibás
+    await sub(b, 3, '12', '12');
+    await sub(b, 2, '1', '2'); // hibás
+    await call('admin_finish_game', { p_key: ADMIN_KEY, p_code: code });
+
+    const res = await call('get_results', { p_code: code });
+    const g = await call('get_game', { p_code: code });
+    assert.equal(res.code, code);
+    assert.equal(res.question_count, 13);
+    assert.equal(res.questions.length, 13);
+    assert.deepEqual(res.questions[0], { idx: 1, topic: g.questions[0].topic, text: g.questions[0].text, unit: g.questions[0].unit, answer: '10080' });
+    assert.deepEqual(res.teams.map((t) => t.id), g.teams.map((t) => t.id), 'azonos sorrend a ranglistával');
+    assert.deepEqual(res.teams.map((t) => [t.rank, t.name, t.score]), g.teams.map((t) => [t.rank, t.name, t.score]));
+    const A = res.teams.find((t) => t.name === 'A');
+    assert.deepEqual(A.cells, [
+      { idx: 1, lo: '1500', hi: '4300', correct: false, ratio: '2.8666', attempts: 1 },
+      { idx: 3, lo: '11', hi: '23', correct: true, ratio: '2.0909', attempts: 2 },
+    ]);
+    const B = res.teams.find((t) => t.name === 'B');
+    assert.deepEqual(B.cells.map((c) => [c.idx, c.correct, c.attempts]), [[2, false, 1], [3, true, 1]]);
+    assert.equal(A.used, 3);
+    assert.equal(A.correct, 1);
+  });
+
+  test('lejárt idő után is elérhető, és anon hívhatja', async () => {
+    const code = await newGame();
+    await call('join_game', { p_code: code, p_name: 'A' });
+    await call('admin_start_game', { p_key: ADMIN_KEY, p_code: code });
+    await expireGame(code);
+    const res = await call('get_results', { p_code: code });
+    assert.deepEqual(res.teams.map((t) => [t.name, t.cells.length]), [['A', 0]]);
+  });
+});
+
 describe('kereszt-ellenőrzés: SQL pontozás = JS referencia', () => {
   test('véletlen játékok, 10 csapat, 18 lap', async () => {
     let seed = 12345;
@@ -376,7 +449,7 @@ describe('kereszt-ellenőrzés: SQL pontozás = JS referencia', () => {
           const lo = (ans * (0.2 + rnd() * 1.0)).toPrecision(6);
           const hi = (Number(lo) * (1 + rnd() * 20)).toPrecision(6);
           const res = await call('submit_answer', { p_code: code, p_token: t.token, p_idx: idx, p_lo: lo, p_hi: hi });
-          assert.equal(res.ratio, floorRatio(res.hi, res.lo));
+          assert.equal(res.ratio, ratio4(res.hi, res.lo));
           local.get(t.token).push({ idx, lo: res.lo, hi: res.hi });
         }
       }

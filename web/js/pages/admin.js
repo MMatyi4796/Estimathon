@@ -5,6 +5,7 @@ import { api } from '../api.js';
 import { applyI18n, errorText, t } from '../i18n.js';
 import { $, el, confirmDialog, copyText, formatClock, pageUrl, poll, remainingMs, startTicker, syncClock, toast } from '../common.js';
 import { format } from '../numbers.js';
+import { renderResultsPanel } from '../results.js';
 
 applyI18n();
 const KEY = 'estimathon.adminKey';
@@ -12,6 +13,7 @@ let adminKey = sessionStorage.getItem(KEY) || localStorage.getItem(KEY);
 let current = null; // aktuális játék kódja
 let game = null;
 let gamePoller = null;
+let resultsFor = null; // melyik játék eredménytáblája van már lekérve
 
 window.addEventListener('hashchange', route);
 
@@ -220,6 +222,7 @@ function renderGame() {
       linkRow(t('admin.linkQuestions'), pageUrl('questions.html', { g: game.code }), 'link-questions'),
     );
   }
+  loadResults();
   $('#teams-title').textContent = t('board.teams', { n: game.teams.length, max: game.max_teams });
   $('#teams').replaceChildren(
     ...game.teams.map((tm) =>
@@ -232,6 +235,22 @@ function renderGame() {
       ),
     ),
   );
+}
+
+// Eredménytábla a játék végén: játékonként egyszer kérjük le (nem a 2 mp-es lekérdezéssel).
+async function loadResults() {
+  const panel = $('#results-panel');
+  const finished = game.status === 'finished';
+  panel.classList.toggle('hidden', !finished);
+  if (!finished || resultsFor === game.code) return;
+  resultsFor = game.code;
+  try {
+    const data = await api.getResults(game.code);
+    $('#results').replaceChildren(renderResultsPanel(data));
+  } catch (e) {
+    resultsFor = null; // legközelebb újra próbáljuk
+    $('#results').replaceChildren(el('p', { class: 'error' }, errorText(e)));
+  }
 }
 
 async function removeTeam(tm) {

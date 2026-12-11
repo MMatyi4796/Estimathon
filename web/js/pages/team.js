@@ -4,7 +4,7 @@ import {
   $, el, confirmDialog, copyText, formatClock, gameCodeFromUrl, loadTeam, pageUrl, poll, qrSvg,
   remainingMs, saveTeam, startTicker, syncClock, toast, unitSuffix,
 } from '../common.js';
-import { format, parseInput, floorRatio } from '../numbers.js';
+import { format, parseInput, floorRatio, ratio4 } from '../numbers.js';
 
 applyI18n();
 
@@ -160,7 +160,7 @@ function buildForm(q) {
     if (a.ok && b.ok) {
       let ratio = '';
       try {
-        ratio = format(floorRatio(b.value, a.value), { maxSig: 6 });
+        ratio = format(ratio4(b.value, a.value), { maxSig: 6 });
       } catch { /* */ }
       preview.textContent = t('team.preview', { lo: format(a.value), hi: format(b.value), ratio });
     } else {

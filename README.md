@@ -10,7 +10,8 @@ Webes felület egy klasszikus, 13 kérdéses [Estimathonhoz](https://estimathon.
 
 - 13 kérdés, csapatonként 18 lap, 30 perc (a játék létrehozásakor átállítható).
 - Egy tipp egy `[min ; max]` intervallum, pozitív számokkal. Helyes, ha a pontos érték benne van, a határokat is beleértve.
-- **Pontszám = (10 + Σ ⌊max/min⌋ a helyes válaszokra) × 2^(hibás vagy hiányzó válaszok száma)**. A kisebb a jobb.
+- **Pontszám = (10 + Σ max/min a helyes válaszokra, hányadosonként 4 tizedesjegyre lefelé vágva) × 2^(hibás vagy hiányzó válaszok száma)**. A kisebb a jobb. A hányados nem egész: pl. [1500 ; 4300] → 2,8666.
+- A játék vége után a kivetítőn és a szervezői oldalon megjelenik az eredménytábla (csapatok × kérdések): zöld = helyes, piros ✗ = hibás, – = nem volt tipp.
 - Újraleadásnál az új tipp felülírja a régit, és ez is egy lapnak számít.
 - Beadás után a csapat azonnal látja, hogy helyes-e a tippje, és mennyi a max/min hányados. Más csapatok tippjeit senki sem látja, a pontszámokat viszont mindenki.
 - Legfeljebb 10 csapat lehet, és indítás után új csapat már nem csatlakozhat. Az idő lejártával a szerver magától lezárja a játékot.

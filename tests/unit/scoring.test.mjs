@@ -17,23 +17,30 @@ test('helyesség határokat beleértve', () => {
   assert.equal(isCorrect('43252003274489856001', '5e19', '43252003274489856000'), false);
 });
 
-test('hivatalos példa: egy helyes [800, 1000] → (10+1)·2^12', () => {
+test('példa: egy helyes [800, 1000] → (10+1,25)·2^12', () => {
   const r = teamScore([{ idx: 1, lo: '800', hi: '1000' }], answers, N);
-  assert.equal(r.score, String(11 * 2 ** 12));
+  assert.equal(r.score, '46080');
   assert.equal(r.correct, 1);
 });
 
 test('több helyes, hányadosok összege', () => {
   const subs = [
-    { idx: 1, lo: '500', hi: '1600' }, // floor 3.2 = 3
+    { idx: 1, lo: '500', hi: '1600' }, // 3.2
     { idx: 3, lo: '1', hi: '5' }, // 5
-    { idx: 8, lo: '8000', hi: '9000' }, // 1
+    { idx: 8, lo: '8000', hi: '9000' }, // 1.125
   ];
   const r = teamScore(subs, answers, N);
-  assert.equal(r.score, String((10 + 3 + 5 + 1) * 2 ** 10));
+  assert.equal(r.score, '19788.8'); // (10 + 3.2 + 5 + 1.125) · 2^10
   assert.equal(r.correct, 3);
   assert.equal(r.answered, 3);
   assert.equal(r.used, 3);
+});
+
+test('tizedes hányados: [1500;4300] → 2,8666, a pontszám pontos decimális', () => {
+  const r = teamScore([{ idx: 3, lo: '1', hi: '3.3333333' }, { idx: 1, lo: '700', hi: '1500' }], answers, N);
+  // 3.3333 + 2.1428 (2.14285..) → (10 + 5.4761) · 2^11
+  assert.equal(r.score, '31695.0528');
+  assert.equal(teamScore([{ idx: 1, lo: '1500', hi: '4300' }], { 1: '2000' }, 1).score, '12.8666');
 });
 
 test('hibás tipp nem ad hányadost, de lapot fogyaszt', () => {
@@ -79,6 +86,7 @@ test('mind a 13 helyes, pontos tipp → 10 + 13', () => {
 test('óriási hányados is pontos (BigInt)', () => {
   const r = teamScore([{ idx: 2, lo: '1', hi: '1e30' }], answers, N);
   assert.equal(r.score, ((10n + 10n ** 30n) * 2n ** 12n).toString());
+  assert.equal(teamScore([{ idx: 3, lo: '1.0000000000000000000001', hi: '3' }], { 3: '2' }, 1).score, '12.9999');
 });
 
 test('intervallum-ellenőrzés', () => {

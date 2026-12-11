@@ -4,12 +4,15 @@ import { api } from '../api.js';
 import { applyI18n, errorText, t } from '../i18n.js';
 import { $, el, formatClock, gameCodeFromUrl, pageUrl, poll, qrSvg, remainingMs, startTicker, syncClock } from '../common.js';
 import { format } from '../numbers.js';
+import { renderResultsPanel } from '../results.js';
 
 applyI18n();
 const code = gameCodeFromUrl();
 let game = null;
 let reveal = null; // null = ranglista; szám = éppen felfedett kérdés indexe (0-tól)
 let wasRunning = false;
+let resultsMode = false; // az eredménytábla látszik-e (csak a játék vége után)
+let results = null; // a get_results válasza; egyszer töltjük le, nem a 2 mp-es lekérdezéssel
 
 const poller = poll(
   async () => {
@@ -108,6 +111,22 @@ function render() {
     return;
   }
   // vége
+  if (resultsMode) {
+    // A tábla felépítése után a lekérdezések nem írják újra (ne villogjon, ne görgessen vissza).
+    if (view.dataset.mode === 'results' && view.dataset.loaded === (results ? '1' : '0')) return;
+    view.dataset.mode = 'results';
+    view.dataset.loaded = results ? '1' : '0';
+    view.replaceChildren(
+      el('section', { class: 'wrap', style: 'max-width:none' },
+        el('div', { class: 'row between' },
+          el('h2', { style: 'font-size:2em' }, t('board.results')),
+          el('button', { class: 'btn', type: 'button', 'data-testid': 'results-back', onclick: closeResults }, t('board.back')),
+        ),
+        results ? renderResultsPanel(results) : el('p', { class: 'muted' }, t('results.loading')),
+      ),
+    );
+    return;
+  }
   if (reveal === null) {
     if (view.dataset.mode !== 'final') {
       view.dataset.mode = 'final';
@@ -116,9 +135,12 @@ function render() {
       el('section', { class: 'wrap wide' },
         el('h2', { style: 'font-size:2em', 'data-testid': 'final-title' }, t('board.final')),
         leaderboard(),
-        game.questions?.length
-          ? el('p', {}, el('button', { class: 'btn primary', type: 'button', 'data-testid': 'reveal-start', onclick: () => setReveal(0) }, t('board.reveal')))
-          : null,
+        el('p', { class: 'row' },
+          game.questions?.length
+            ? el('button', { class: 'btn primary', type: 'button', 'data-testid': 'reveal-start', onclick: () => setReveal(0) }, t('board.reveal'))
+            : null,
+          el('button', { class: 'btn primary', type: 'button', 'data-testid': 'results-open', onclick: openResults }, t('board.results')),
+        ),
       ),
     );
   } else {
@@ -138,6 +160,25 @@ function render() {
       ),
     );
   }
+}
+
+async function openResults() {
+  resultsMode = true;
+  results = null; // újranyitáskor friss adat
+  render();
+  try {
+    results = await api.getResults(code);
+    $('#error').textContent = '';
+  } catch (e) {
+    $('#error').textContent = errorText(e);
+    resultsMode = false;
+  }
+  render();
+}
+
+function closeResults() {
+  resultsMode = false;
+  render();
 }
 
 function setReveal(v) {

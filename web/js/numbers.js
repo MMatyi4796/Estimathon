@@ -179,6 +179,31 @@ export function floorRatio(hi, lo) {
   return (toBigInt(h, e) / toBigInt(l, e)).toString();
 }
 
+/**
+ * max/min 4 tizedesjegyre LEFELÉ vágva, pontosan, ×10^4-nel skálázott egészként:
+ * floor(hi · 10^4 / lo). Ugyanezt számolja a szerver: div(hi * 10000, lo) / 10000.
+ */
+export function ratio4Scaled(hi, lo) {
+  const h = fromCanonical(hi);
+  const l = fromCanonical(lo);
+  if (l.digits === '') throw new Error('E_NOT_POSITIVE');
+  const e = Math.min(h.exp, l.exp);
+  return (toBigInt(h, e) * 10000n) / toBigInt(l, e);
+}
+
+/** ×10^4-nel skálázott (nemnegatív) BigInt → kanonikus decimális szöveg, felesleges nullák nélkül. */
+export function scaled4ToCanonical(v) {
+  const s = v.toString().padStart(5, '0');
+  const int = s.slice(0, -4);
+  const frac = s.slice(-4).replace(/0+$/, '');
+  return frac ? `${int}.${frac}` : int;
+}
+
+/** max/min 4 tizedesjegyre lefelé vágva, kanonikus decimális szövegként (pl. '2', '2.8666'). */
+export function ratio4(hi, lo) {
+  return scaled4ToCanonical(ratio4Scaled(hi, lo));
+}
+
 const SUP_DIGITS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 function superscript(n) {
   return String(n).replace(/-/g, '⁻').replace(/\d/g, (c) => SUP_DIGITS[+c]);

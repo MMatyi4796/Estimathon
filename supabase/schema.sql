@@ -99,7 +99,7 @@ create table if not exists est.submissions (
   lo         numeric not null,
   hi         numeric not null,
   is_correct boolean not null,
-  ratio      numeric not null,           -- floor(hi / lo)
+  ratio      numeric not null,           -- hi / lo, 4 tizedesjegyre lefelé vágva
   created_at timestamptz not null default now()
 );
 create index if not exists submissions_team_idx on est.submissions (team_id, idx, id desc);
@@ -197,7 +197,8 @@ language sql immutable as $$
 $$;
 
 -- Csapat pontszáma a hivatalos szabály szerint:
---   (10 + Σ floor(max/min) a helyes intervallumokra) × 2^(kérdések − helyesek)
+--   (10 + Σ max/min, 4 tizedesjegyre lefelé vágva, a helyes intervallumokra)
+--   × 2^(kérdések − helyesek)
 -- Csak az utolsó beadás számít kérdésenként; a megválaszolatlan kérdés hibás.
 create or replace function est.team_score(p_team uuid, p_n int)
 returns table (score numeric, correct int, answered int, used int)
@@ -366,6 +367,40 @@ begin
   );
 end $$;
 
+-- Eredménytábla (csapatok × kérdések): csak a játék vége után, mert addig a csapatok
+-- tippjei titkosak. Csapatonként kérdésenként az utolsó beadás; csak a megválaszolt
+-- kérdéseknél van cella. A csapatok sorrendje a ranglistáé.
+create or replace function public.get_results(p_code text) returns jsonb
+language plpgsql stable security definer
+set search_path = est, pg_catalog, pg_temp as $$
+declare g est.games;
+begin
+  g := est.game_by_code(p_code);
+  if est.eff_status(g) <> 'finished' then raise exception 'E_NOT_FINISHED'; end if;
+  return jsonb_build_object(
+    'code', g.code,
+    'title', g.title,
+    'question_count', (select count(*) from est.questions where game_id = g.id),
+    'questions', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'idx', q.idx, 'topic', q.topic, 'text', q.text, 'unit', q.unit,
+               'answer', est.num_text(q.answer)) order by q.idx)
+        from est.questions q where q.game_id = g.id), '[]'::jsonb),
+    'teams', coalesce((
+      select jsonb_agg(lb.e || jsonb_build_object('cells', coalesce((
+               select jsonb_agg(jsonb_build_object(
+                        'idx', l.idx, 'lo', est.num_text(l.lo), 'hi', est.num_text(l.hi),
+                        'correct', l.is_correct, 'ratio', est.num_text(l.ratio),
+                        'attempts', (select count(*) from est.submissions s2
+                                      where s2.team_id = l.team_id and s2.idx = l.idx)) order by l.idx)
+                 from (select distinct on (s.idx) s.idx, s.team_id, s.lo, s.hi, s.is_correct, s.ratio
+                         from est.submissions s
+                        where s.team_id = (lb.e->>'id')::uuid
+                        order by s.idx, s.id desc) l), '[]'::jsonb))
+             order by lb.ord)
+        from jsonb_array_elements(est.leaderboard(g)) with ordinality as lb(e, ord)), '[]'::jsonb));
+end $$;
+
 create or replace function public.join_game(p_code text, p_name text) returns jsonb
 language plpgsql volatile security definer
 set search_path = est, pg_catalog, pg_temp as $$
@@ -424,7 +459,9 @@ begin
   if lo > hi then raise exception 'E_MIN_GT_MAX'; end if;
 
   ok := lo <= ans and ans <= hi;
-  r  := div(hi, lo);   -- pontos egészrész-osztás (pozitív számokra = floor)
+  -- max/min 4 tizedesjegyre lefelé vágva, pontosan: div() egész osztás, így nincs
+  -- kerekítés (a sima hi/lo a numeric osztás korlátos pontossága miatt kerekíthetne).
+  r  := div(hi * 10000, lo) / 10000;
   insert into est.submissions (game_id, team_id, idx, lo, hi, is_correct, ratio)
   values (g.id, t.id, p_idx, lo, hi, ok, r);
 
@@ -644,6 +681,7 @@ declare
   fn text;
   fns text[] := array[
     'public.get_game(text)',
+    'public.get_results(text)',
     'public.join_game(text, text)',
     'public.get_team(text, text)',
     'public.submit_answer(text, text, int, text, text)',

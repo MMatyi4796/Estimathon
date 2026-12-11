@@ -45,7 +45,7 @@ export default {
   'team.send': 'Beadás (1 lap)',
   'team.confirm': 'Biztosan beadjátok? Ez 1 lapot használ, utána {n} marad.',
   'team.confirmOverwrite': 'Ez felülírja az előző tippeteket erre a kérdésre.',
-  'team.resultCorrect': 'Helyes! A hányados (max/min lefelé kerekítve): {ratio}',
+  'team.resultCorrect': 'Helyes! A hányados (max/min, 4 tizedesjegyre lefelé vágva): {ratio}',
   'team.resultWrong': 'Nem jó – a helyes érték nincs benne az intervallumban.',
   'team.notAnswered': 'Még nincs tipp',
   'team.attempts': '{n}. próbálkozás',
@@ -56,7 +56,7 @@ export default {
   'team.questionsLink': 'Kérdéslap megnyitása',
   'team.lost': 'Ezen az eszközön nincs csapat ehhez a játékhoz.',
   'team.toJoin': 'Csatlakozás',
-  'team.scoreHelp': 'Pontszám = (10 + a helyes válaszok max/min hányadosainak összege) × 2^(hibás vagy hiányzó válaszok száma). A kisebb a jobb.',
+  'team.scoreHelp': 'Pontszám = (10 + a helyes válaszok max/min hányadosainak összege, hányadosonként 4 tizedesjegyre lefelé vágva) × 2^(hibás vagy hiányzó válaszok száma). A kisebb a jobb.',
 
   // kérdéslap
   'questions.title': 'Kérdések',
@@ -77,6 +77,10 @@ export default {
   'board.prev': 'Előző',
   'board.correctTeams': '{n} csapat találta el',
   'board.answered': 'megválaszolva',
+  'board.results': 'Eredménytábla',
+  'board.back': 'Vissza',
+  'results.loading': 'Eredménytábla betöltése…',
+  'results.title': 'Eredménytábla',
 
   // admin
   'admin.title': 'Szervezői felület',
@@ -111,6 +115,7 @@ export default {
   'admin.removeConfirm': 'Eltávolítod a(z) „{name}” csapatot?',
   'admin.delete': 'Játék törlése',
   'admin.deleteConfirm': 'Véglegesen törlöd a(z) {code} játékot az összes tippel együtt?',
+  'admin.results': 'Eredménytábla',
   'admin.back': '← Játékok',
 
   // hibák (szerver és kliens)
@@ -134,6 +139,7 @@ export default {
   'E_BANK_TOO_SMALL': 'Nincs elég kérdés a kérdésbankban.',
   'E_BAD_DURATION': 'A játékidő 1 és 240 perc között legyen.',
   'E_ALREADY_STARTED': 'A játék már elindult.',
+  'E_NOT_FINISHED': 'Az eredménytábla a játék vége után látható.',
   'E_NO_TEAMS': 'Még nincs egy csapat sem.',
   'E_NETWORK': 'Hálózati hiba. Ellenőrizd az internetkapcsolatot, és próbáld újra.',
   'E_CONFIG': 'Az oldal nincs beállítva (config.js: Supabase URL és kulcs).',

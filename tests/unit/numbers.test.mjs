@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseInput, format, compare, floorRatio, toCanonical, fromCanonical } from '../../web/js/numbers.js';
+import { parseInput, format, compare, floorRatio, ratio4, toCanonical, fromCanonical } from '../../web/js/numbers.js';
 
 const ok = (input, expected) => {
   const r = parseInput(input);
@@ -143,4 +143,16 @@ test('megjelenítés magyar formátumban', () => {
   assert.equal(format('1000000000000000'), '1·10¹⁵');
   assert.equal(format(''), '');
   assert.equal(format(null), '');
+});
+
+test('ratio4: max/min 4 tizedesjegyre lefelé vágva, pontosan', () => {
+  assert.equal(ratio4('3', '1.0000000000000000000001'), '2.9999');
+  assert.equal(ratio4('0.3', '0.1'), '3');
+  assert.equal(ratio4('10', '3'), '3.3333');
+  assert.equal(ratio4('1e30', '1'), '1000000000000000000000000000000');
+  assert.equal(ratio4('1', '1'), '1');
+  assert.equal(ratio4('4300', '1500'), '2.8666');
+  assert.equal(ratio4('2', '3'), '0.6666');
+  assert.equal(ratio4('1', '30000'), '0');
+  assert.equal(ratio4('10', '4'), '2.5');
 });

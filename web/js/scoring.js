@@ -1,11 +1,11 @@
 // Estimathon pontozás – referencia-implementáció (a hiteles számítás a szerveren,
 // az adatbázisban fut; ezt a kliens előnézethez és a tesztek kereszt-ellenőrzéséhez használjuk).
 //
-// Szabály (estimathon.com): pontszám = (10 + Σ floor(max/min) a helyes intervallumokra) × 2^(N − helyesek)
+// Szabály (estimathon.com): pontszám = (10 + Σ max/min, 4 tizedesjegyre lefelé vágva, a helyes intervallumokra) × 2^(N − helyesek)
 // ahol N a kérdések száma; a megválaszolatlan kérdés hibásnak számít; kérdésenként az
 // utolsó beadás érvényes. Kisebb pontszám a jobb.
 
-import { compare, floorRatio, fromCanonical } from './numbers.js';
+import { compare, floorRatio, fromCanonical, ratio4, ratio4Scaled, scaled4ToCanonical } from './numbers.js';
 
 /** Helyes-e az [lo, hi] intervallum (határokat beleértve). */
 export function isCorrect(lo, hi, answer) {
@@ -27,7 +27,7 @@ export function validateInterval(lo, hi) {
   return null;
 }
 
-export { floorRatio };
+export { floorRatio, ratio4 };
 
 /**
  * submissions: [{ idx, lo, hi }] időrendben; answers: { [idx]: answer }; n: kérdések száma.
@@ -41,9 +41,9 @@ export function teamScore(submissions, answers, n) {
   for (const s of latest.values()) {
     if (isCorrect(s.lo, s.hi, answers[s.idx])) {
       correct += 1;
-      sum += BigInt(floorRatio(s.hi, s.lo));
+      sum += ratio4Scaled(s.hi, s.lo); // ×10^4-nel skálázva, így az összeg pontos
     }
   }
-  const score = (10n + sum) * (1n << BigInt(Math.max(n - correct, 0)));
-  return { score: score.toString(), correct, answered: latest.size, used: submissions.length };
+  const score = (10n * 10000n + sum) * (1n << BigInt(Math.max(n - correct, 0)));
+  return { score: scaled4ToCanonical(score), correct, answered: latest.size, used: submissions.length };
 }
