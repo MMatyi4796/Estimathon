@@ -26,17 +26,25 @@
     <div id="home" class="hidden">
       <form class="panel" id="create" novalidate>
         <h2 data-i18n="admin.newGame"></h2>
-        <label for="set-file" data-i18n="admin.setFile"></label>
-        <input id="set-file" type="file" accept=".json,application/json">
-        <label for="set-text" data-i18n="admin.setPaste"></label>
-        <textarea id="set-text" spellcheck="false"></textarea>
-        <p class="muted small" id="set-summary" data-testid="set-summary"></p>
         <div class="row">
           <div class="grow"><label for="title" data-i18n="admin.gameTitle"></label><input id="title" maxlength="80"></div>
           <div style="width:140px"><label for="minutes" data-i18n="admin.minutes"></label><input id="minutes" type="number" min="1" max="240" value="30"></div>
         </div>
+        <section>
+          <h3 data-i18n="admin.randomTitle" style="margin-top:18px"></h3>
+          <p class="muted small" id="bank-stats" data-testid="bank-stats"></p>
+          <button class="btn primary" type="button" id="create-random" data-testid="create-random" data-i18n="admin.createRandom"></button>
+        </section>
+        <details id="own-set">
+          <summary data-i18n="admin.ownSet"></summary>
+          <label for="set-file" data-i18n="admin.setFile"></label>
+          <input id="set-file" type="file" accept=".json,application/json">
+          <label for="set-text" data-i18n="admin.setPaste"></label>
+          <textarea id="set-text" spellcheck="false"></textarea>
+          <p class="muted small" id="set-summary" data-testid="set-summary"></p>
+          <button class="btn" type="submit" id="create-btn" data-i18n="admin.create"></button>
+        </details>
         <p class="error" id="create-error" role="alert"></p>
-        <button class="btn primary" type="submit" id="create-btn" data-i18n="admin.create"></button>
       </form>
       <section class="panel">
         <h2 data-i18n="admin.games"></h2>

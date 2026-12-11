@@ -57,6 +57,9 @@ export const api = {
   adminCheck: (key) => rpc('admin_check', { p_key: key }),
   adminCreate: (key, setText, title, minutes) =>
     rpc('admin_create_game', { p_key: key, p_set: setText, p_title: title || null, p_minutes: minutes }),
+  adminBankStats: (key) => rpc('admin_bank_stats', { p_key: key }),
+  adminCreateRandom: (key, title, minutes, count = 13) =>
+    rpc('admin_create_random_game', { p_key: key, p_count: count, p_title: title || null, p_minutes: minutes }),
   adminList: (key) => rpc('admin_list_games', { p_key: key }),
   adminStart: (key, code) => rpc('admin_start_game', { p_key: key, p_code: code }),
   adminFinish: (key, code) => rpc('admin_finish_game', { p_key: key, p_code: code }),

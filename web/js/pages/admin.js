@@ -45,6 +45,7 @@ function route() {
   } else {
     current = null;
     show('home');
+    loadBankStats();
     loadGames();
   }
 }
@@ -118,6 +119,36 @@ $('#create').addEventListener('submit', async (ev) => {
     $('#create-error').textContent = errorText(e);
   } finally {
     $('#create-btn').disabled = false;
+  }
+});
+
+// ---- véletlen játék a kérdésbankból ----
+async function loadBankStats() {
+  const out = $('#bank-stats');
+  try {
+    const s = await api.adminBankStats(adminKey);
+    out.className = 'muted small';
+    out.textContent = t('admin.bankStats', s);
+    const small = s.active < 13;
+    $('#create-random').disabled = small;
+    if (small) out.textContent += ' ' + t('admin.bankSmall');
+  } catch (e) {
+    out.className = 'error';
+    out.textContent = errorText(e);
+  }
+}
+
+$('#create-random').addEventListener('click', async () => {
+  $('#create-error').textContent = '';
+  $('#create-random').disabled = true;
+  try {
+    const r = await api.adminCreateRandom(adminKey, $('#title').value.trim(), parseInt($('#minutes').value, 10));
+    location.hash = `game=${r.code}`;
+  } catch (e) {
+    $('#create-error').textContent = errorText(e);
+    loadBankStats();
+  } finally {
+    $('#create-random').disabled = false;
   }
 });
 

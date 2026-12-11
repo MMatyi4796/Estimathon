@@ -113,8 +113,12 @@ body.board { font-size: clamp(16px, 1.6vw, 30px); }
 .board-head h1 { font-size: 2.2em; margin: 0; }
 .board-clock { font-size: 3.6em; font-weight: 900; font-variant-numeric: tabular-nums; }
 .board-main { display: grid; grid-template-columns: 1fr auto; gap: 3vw; padding: 0 3vw 3vh; align-items: start; }
-.board-side { width: clamp(180px, 20vw, 420px); text-align: center; }
+.board-side { width: clamp(150px, 13vw, 300px); text-align: center; display: grid; gap: 1.2vh; }
 .board-side .qr { width: 100%; }
+.board-side h2 { font-size: 1em; margin: 0 0 .3em; }
+.board-side p { margin: .3em 0 0; font-size: .65em; word-break: break-all; }
+details#own-set { margin-top: 1rem; }
+details#own-set summary { cursor: pointer; font-weight: 600; }
 .board table td, .board table th { padding: .45em .6em; }
 .board .rank-1 td { color: var(--accent); font-weight: 800; }
 .big-code { font-size: 3em; font-weight: 900; letter-spacing: .25em; color: var(--accent); }

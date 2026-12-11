@@ -20,7 +20,7 @@ Webes felület egy klasszikus, 13 kérdéses [Estimathonhoz](https://estimathon.
 | Oldal | Kinek | Mit csinál |
 |---|---|---|
 | `admin.html` | szervező | belépés kulccsal, kérdéssor (JSON) betöltése, játék létrehozása, indítása, lezárása, csapatok eltávolítása |
-| `board.html?g=KÓD` | kivetítő | indulás előtt regisztrációs QR és a csatlakozott csapatok; játék közben óra, élő ranglista és a kérdéslap QR-je; a végén végeredmény és a megoldások felfedése kérdésenként (→ / szóköz) |
+| `board.html?g=KÓD` | kivetítő | indulás előtt regisztrációs QR és a csatlakozott csapatok; játék közben óra, élő ranglista, a csapatlap és a kérdéslap QR-je; a végén végeredmény és a megoldások felfedése kérdésenként (→ / szóköz) |
 | `index.html?g=KÓD` | csapatok | csatlakozás csapatnévvel |
 | `team.html?g=KÓD` | csapatok | csapatlap: tippek beadása, visszajelzés, pontszám, lapok, ranglista; csapattárs-link vagy QR, hogy a csapat több telefonról is beadhasson |
 | `questions.html?g=KÓD` | bárki | csak a kérdések, bármennyi eszközön (indulás előtt üres) |
@@ -62,6 +62,9 @@ Ha egy hétig nincs forgalom, a Supabase szünetelteti a projektet. Ilyenkor a S
 3. A csapatok beolvassák a QR-t, és megadják a csapatnevet. A csapatlap linkjét (QR) megoszthatják a csapattársaikkal.
 4. **Játék indítása** az admin oldalon: elindul a 30 perces óra, a kivetítőn a ranglista és a kérdéslap QR-je jelenik meg.
 5. Az idő lejártával a játék magától lezárul (vagy: **Játék befejezése most**). A kivetítőn **Megoldások felfedése** gombbal kérdésenként mutathatók a helyes értékek.
+
+## Rejtett kérdésbank és véletlen kérdéssor
+Az admin felületen a **Véletlen játék létrehozása** gomb a szerveren, véletlenszerűen húz 13 kérdést a `est.question_bank` táblából (a legkevesebbszer használtakat és lehetőleg különböző témákat részesíti előnyben), így a szervező sem látja előre a kérdéseket. A bankot csak SQL-lel lehet feltölteni, a tartalmát egyetlen nyilvános függvény sem adja vissza: `node scripts/bank-sql.mjs kerdessor.json [forras]` kiírja a futtatandó `select est.import_bank(...)` parancsot.
 
 ## Kérdéssor formátum
 Ugyanaz, mint a generált kérdéssoroké; a fölösleges mezőket (`sources`, `notes`) az app figyelmen kívül hagyja:

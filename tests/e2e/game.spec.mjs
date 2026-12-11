@@ -34,6 +34,7 @@ async function adminLogin(page) {
 }
 
 async function createGame(page, title = 'E2E kör') {
+  await page.click('#own-set summary'); // a saját kérdéssor a lenyitható részben van
   await page.fill('#set-text', SET_TEXT);
   await expect(page.getByTestId('set-summary')).toContainText('13 kérdés betöltve');
   await page.fill('#title', title);
@@ -116,6 +117,11 @@ test('teljes játék: 10 csapat, élő ranglista, felfedés', async ({ browser }
   await expect(t1.getByTestId('slips')).toHaveText('18/18');
   await expect(t1.getByTestId('score')).toHaveText(`81${NNBSP}920`);
   await expect(board.getByTestId('questions-qr').locator('svg')).toBeVisible();
+  await expect(board.getByTestId('questions-qr')).toHaveAttribute('title', `${base}/questions.html?g=${code}`);
+  await expect(board.getByTestId('team-qr').locator('svg')).toBeVisible();
+  await expect(board.getByTestId('team-qr')).toHaveAttribute('title', `${base}/team.html?g=${code}`);
+  // 1600x900-on görgetés nélkül elfér a két QR a 10 soros ranglista mellett
+  expect(await board.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
 
   // a csapat telefonja nem kap megoldást a játék közben
   const leaked = [];
@@ -221,6 +227,35 @@ test('teljes játék: 10 csapat, élő ranglista, felfedés', async ({ browser }
   await expect(board.getByTestId('final-title')).toBeVisible();
 
   for (const c of [adminCtx, boardCtx, sheetCtx, extraCtx, mateCtx, ...teams.map((x) => x.ctx)]) await c.close();
+});
+
+test('véletlen játék a kérdésbankból az admin felületről', async ({ browser }) => {
+  const bank = JSON.parse(readFileSync(path.resolve(here, '../fixtures/demo-bank.json'), 'utf8'));
+  await db.pool.query('delete from est.question_bank');
+  await db.pool.query(`select est.import_bank($1::jsonb, 'demo')`, [readFileSync(path.resolve(here, '../fixtures/demo-bank.json'), 'utf8')]);
+
+  const ctx = await browser.newContext();
+  const admin = await ctx.newPage();
+  await adminLogin(admin);
+  await expect(admin.getByTestId('bank-stats')).toHaveText(
+    `A bankban ${bank.questions.length} kérdés van (${bank.questions.length} még nem szerepelt játékban, 22 téma).`,
+  );
+  await admin.fill('#title', 'Véletlen kör');
+  await admin.getByTestId('create-random').click();
+  await expect(admin.getByTestId('admin-code')).toHaveText(/^[A-Z2-9]{5}$/);
+  const code = (await admin.getByTestId('admin-code').textContent()).trim();
+
+  await rpc(db.pool, 'join_game', { p_code: code, p_name: 'Véletlenek' });
+  await rpc(db.pool, 'admin_start_game', { p_key: ADMIN_KEY, p_code: code });
+  const sheet = await ctx.newPage();
+  await sheet.goto(`${base}/questions.html?g=${code}`);
+  await expect(sheet.getByTestId('sheet-q-13')).toBeVisible({ timeout: 15000 });
+  await expect(sheet.locator('[data-testid^="sheet-q-"]')).toHaveCount(13);
+
+  // vissza a főoldalra: a statisztika frissül (13 kérdés elhasználva)
+  await admin.click('#back');
+  await expect(admin.getByTestId('bank-stats')).toContainText(`${bank.questions.length - 13} még nem szerepelt`);
+  await ctx.close();
 });
 
 test('lejáró idő automatikusan lezárja a játékot; 18 lap után nincs beadás', async ({ browser }) => {

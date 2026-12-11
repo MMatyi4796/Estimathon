@@ -86,14 +86,21 @@ function render() {
     return;
   }
   if (game.status === 'running') {
-    const qUrl = pageUrl('questions.html', { g: game.code });
+    // A két QR-kódot csak egyszer építjük fel, a lekérdezések nem írják újra.
     if (!view.querySelector('[data-testid="questions-qr"]')) {
-      const qr = qrSvg(qUrl, 8);
-      qr.dataset.testid = 'questions-qr';
+      const side = (title, hint, url, testid) => {
+        const qr = qrSvg(url, 8);
+        qr.dataset.testid = testid;
+        return el('div', { class: 'qr-block' },
+          el('h2', {}, title), qr, ...(hint ? [el('p', { class: 'muted small' }, hint)] : []));
+      };
       view.replaceChildren(
         el('section', { class: 'board-main' },
           el('div', { id: 'lb' }),
-          el('aside', { class: 'board-side' }, el('h2', {}, t('board.questionsQr')), qr, el('p', { class: 'muted small' }, qUrl)),
+          el('aside', { class: 'board-side' },
+            side(t('board.teamQr'), t('board.teamQrHint'), pageUrl('team.html', { g: game.code }), 'team-qr'),
+            side(t('board.questionsQr'), '', pageUrl('questions.html', { g: game.code }), 'questions-qr'),
+          ),
         ),
       );
     }

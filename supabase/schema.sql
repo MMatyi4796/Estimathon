@@ -61,6 +61,27 @@ create table if not exists est.questions (
   primary key (game_id, idx)
 );
 
+-- Rejtett kérdésbank: csak SQL-en át töltjük (est.import_bank), a tartalmát
+-- egyetlen nyilvánosan hívható függvény sem adja vissza.
+create table if not exists est.question_bank (
+  id           bigint generated always as identity primary key,
+  topic        text,
+  text         text not null,
+  unit         text,
+  answer       numeric not null check (answer > 0),
+  sources      jsonb,
+  notes        text,
+  lang         text not null default 'hu',
+  source_set   text,
+  active       boolean not null default true,
+  times_used   int not null default 0,
+  last_used_at timestamptz,
+  created_at   timestamptz not null default now()
+);
+create unique index if not exists question_bank_text_uq on est.question_bank (lower(text));
+
+alter table est.questions add column if not exists bank_id bigint references est.question_bank(id) on delete set null;
+
 create table if not exists est.teams (
   id         uuid primary key default gen_random_uuid(),
   game_id    uuid not null references est.games(id) on delete cascade,
@@ -87,6 +108,7 @@ create index if not exists submissions_team_idx on est.submissions (team_id, idx
 alter table est.admin_keys  enable row level security;
 alter table est.games       enable row level security;
 alter table est.questions   enable row level security;
+alter table est.question_bank enable row level security;
 alter table est.teams       enable row level security;
 alter table est.submissions enable row level security;
 
@@ -258,6 +280,43 @@ begin
     c := c || substr(alphabet, 1 + floor(random() * length(alphabet))::int, 1);
   end loop;
   return c;
+end $$;
+
+-- Kérdések betöltése a rejtett bankba (csak SQL-ből, szervezőként/Claude-dal futtatva).
+-- p_set: kérdéssor tömbként vagy {"questions": [...]} objektumként, ugyanazokkal a
+-- mezőkkel, mint a játék JSON-ja. Ami már a bankban van (szöveg szerint), azt kihagyja.
+-- Visszatérés: a ténylegesen beszúrt kérdések száma.
+create or replace function est.import_bank(p_set jsonb, p_source text default null) returns int
+language plpgsql volatile as $$
+declare
+  qs jsonb; q jsonb; i int := 0; n int := 0; c int; ans numeric;
+begin
+  qs := case jsonb_typeof(p_set) when 'array' then p_set when 'object' then p_set->'questions' end;
+  if qs is null or jsonb_typeof(qs) <> 'array' then
+    raise exception 'E_BAD_SET';
+  end if;
+  for q in select value from jsonb_array_elements(qs) loop
+    i := i + 1;
+    if coalesce(trim(q->>'text'), '') = '' then
+      raise exception 'E_BAD_SET' using detail = 'question ' || i || ': text';
+    end if;
+    begin
+      ans := (q->>'answer')::numeric;
+    exception when others then
+      raise exception 'E_BAD_SET' using detail = 'question ' || i || ': answer';
+    end;
+    if ans is null or ans <= 0 then
+      raise exception 'E_BAD_SET' using detail = 'question ' || i || ': answer must be positive';
+    end if;
+    insert into est.question_bank (topic, text, unit, answer, sources, notes, lang, source_set)
+    values (q->>'topic', q->>'text', q->>'unit', ans, q->'sources', q->>'notes',
+            coalesce(nullif(p_set->>'language', ''), 'hu'),
+            coalesce(p_source, case when jsonb_typeof(p_set) = 'object' then p_set->>'set_id' end))
+    on conflict (lower(text)) do nothing;
+    get diagnostics c = row_count;
+    n := n + c;
+  end loop;
+  return n;
 end $$;
 
 -- ---------------------------------------------------------------------
@@ -443,6 +502,65 @@ begin
   return jsonb_build_object('code', c, 'question_count', i);
 end $$;
 
+-- Véletlen kérdéssor a rejtett bankból: a szervező sem látja előre a kérdéseket.
+-- Előnyben a legkevesebbszer használt kérdések, lehetőleg különböző témákból.
+create or replace function public.admin_create_random_game(
+  p_key text, p_count int default 13, p_title text default null, p_minutes int default 30) returns jsonb
+language plpgsql volatile security definer
+set search_path = est, pg_catalog, pg_temp as $$
+declare
+  gid uuid; c text; ids bigint[]; b est.question_bank; i int := 0;
+begin
+  perform est.require_admin(p_key);
+  if p_count is null or p_count < 1 or p_count > 30 then raise exception 'E_BAD_SET'; end if;
+  if p_minutes is null or p_minutes < 1 or p_minutes > 240 then raise exception 'E_BAD_DURATION'; end if;
+  perform pg_advisory_xact_lock(hashtext('est.question_bank'));
+  if (select count(*) from est.question_bank where active) < p_count then
+    raise exception 'E_BANK_TOO_SMALL';
+  end if;
+
+  -- Elsőbbség: a legkevesebbszer használt kérdés; azonos használtságnál az, amelyik
+  -- a saját témájában a "legelső" (így lehetőleg minden téma csak egyszer szerepel),
+  -- a többi sorrend véletlen. Ha kevés a téma, a későbbi sorszámúak töltik ki a helyet.
+  select coalesce(array_agg(id), '{}') into ids from (
+    select id from (
+      select id, times_used,
+             row_number() over (partition by lower(coalesce(topic, '')) order by times_used, random()) as rn
+        from est.question_bank where active) x
+     order by times_used, rn, random()
+     limit p_count) y;
+
+  loop
+    c := est.random_code();
+    exit when not exists (select 1 from est.games where code = c);
+  end loop;
+  insert into est.games (code, title, duration_seconds, slips, set_id)
+  values (c, coalesce(nullif(trim(p_title), ''), 'Estimathon'), p_minutes * 60, 18, 'bank')
+  returning id into gid;
+
+  for b in select * from est.question_bank where id = any (ids) order by random() loop
+    i := i + 1;
+    insert into est.questions (game_id, idx, topic, text, unit, answer, bank_id)
+    values (gid, i, b.topic, b.text, b.unit, b.answer, b.id);
+  end loop;
+  update est.question_bank set times_used = times_used + 1, last_used_at = now()
+   where id = any (ids);
+
+  return jsonb_build_object('code', c, 'question_count', i);
+end $$;
+
+-- A bank mérete; a kérdések tartalmát sosem adja vissza.
+create or replace function public.admin_bank_stats(p_key text) returns jsonb
+language plpgsql stable security definer
+set search_path = est, pg_catalog, pg_temp as $$
+begin
+  perform est.require_admin(p_key);
+  return jsonb_build_object(
+    'active', (select count(*) from est.question_bank where active),
+    'unused', (select count(*) from est.question_bank where active and times_used = 0),
+    'topics', (select count(distinct lower(topic)) from est.question_bank where active));
+end $$;
+
 create or replace function public.admin_list_games(p_key text) returns jsonb
 language plpgsql stable security definer
 set search_path = est, pg_catalog, pg_temp as $$
@@ -531,6 +649,8 @@ declare
     'public.submit_answer(text, text, int, text, text)',
     'public.admin_check(text)',
     'public.admin_create_game(text, text, text, int)',
+    'public.admin_create_random_game(text, int, text, int)',
+    'public.admin_bank_stats(text)',
     'public.admin_list_games(text)',
     'public.admin_start_game(text, text)',
     'public.admin_finish_game(text, text)',
@@ -556,4 +676,15 @@ end $$;
 --   values (est.sha('IDE-A-HOSSZU-TITKOS-KULCS'), 'Matyi');
 --
 -- A kulcsot csak hash-ként tároljuk. Legalább 16 karakter legyen.
+-- ---------------------------------------------------------------------
+
+-- ---------------------------------------------------------------------
+-- Kérdésbank feltöltése (SQL Editorban vagy a Supabase-összekötőn át, a publikus
+-- felületen soha). A kérdéssor JSON-ja szó szerint kerül a dollár-idézők közé,
+-- hogy a nagy számok pontosak maradjanak:
+--
+--   select est.import_bank($json$ ...kérdéssor JSON... $json$::jsonb, 'set-02');
+--
+-- Kész SQL-t készít belőle: node scripts/bank-sql.mjs kerdessor.json [forras]
+-- Már meglévő kérdést (azonos szöveg) kihagy; a visszatérés a beszúrtak száma.
 -- ---------------------------------------------------------------------

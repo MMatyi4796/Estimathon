@@ -63,7 +63,7 @@ describe('jogosultságok', () => {
     assert.deepEqual(
       rows.map((r) => r.fn.replace(/\(.*/, '')),
       [
-        'admin_check', 'admin_create_game', 'admin_delete_game', 'admin_finish_game', 'admin_list_games',
+        'admin_bank_stats', 'admin_check', 'admin_create_game', 'admin_create_random_game', 'admin_delete_game', 'admin_finish_game', 'admin_list_games',
         'admin_remove_team', 'admin_start_game', 'get_game', 'get_team', 'join_game', 'submit_answer',
       ],
     );
